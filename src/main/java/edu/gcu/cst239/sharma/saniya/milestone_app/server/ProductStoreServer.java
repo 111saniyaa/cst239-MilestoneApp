@@ -1,15 +1,11 @@
 package edu.gcu.cst239.sharma.saniya.milestone_app.server;
-    
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 
-import edu.gcu.cst239.sharma.saniya.milestone_app.services.ProductCommandService;
 import edu.gcu.cst239.sharma.saniya.milestone_app.services.InventoryManager;
+import edu.gcu.cst239.sharma.saniya.milestone_app.services.InventoryService; 
 
 
 /**
@@ -18,19 +14,17 @@ import edu.gcu.cst239.sharma.saniya.milestone_app.services.InventoryManager;
  * It uses the ProductCommandService to handle incoming commands and manage the inventory through the InventoryManager.
  * 
  */
+public class ProductStoreServer{
+private final InventoryService inventoryService;
 
-public class ProductStoreServer {
-    private final ProductCommandService productCommandService;
-
-    /**
-     * 
-     * @param productCommandService
-     * @param inventoryManager
-     */
-    public ProductStoreServer(ProductCommandService productCommandService, InventoryManager inventoryManager) {
-        this.productCommandService = productCommandService;
-    }
-
+/**
+ * Initializes the server with the shared inventory.
+ *
+ * @param inventoryService the shared inventory service
+ */
+public ProductStoreServer(InventoryService inventoryService) {
+    this.inventoryService = inventoryService;
+}
     /**
      * 
      * Starts the server and listens for incoming client connections on the specified port.
@@ -42,7 +36,13 @@ public class ProductStoreServer {
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                handleClient(clientSocket);
+
+ProductStoreServerWorker worker =
+    new ProductStoreServerWorker(clientSocket, inventoryService);
+
+Thread thread = new Thread(worker);
+thread.start();
+
             }
         } catch (IOException ex) {
             System.err.println("Server error: " + ex.getMessage());
@@ -54,27 +54,7 @@ public class ProductStoreServer {
      * Handles communication with a connected client.
      * @param socket the client socket
      */
-    private void handleClient(Socket socket) {
-        System.out.println("Client connected: " + socket.getRemoteSocketAddress());
-        try (socket;
-             BufferedReader input = new BufferedReader(
-                     new InputStreamReader(socket.getInputStream()));
-             PrintWriter output = new PrintWriter(socket.getOutputStream(), true)) {
-
-            String message;
-            while ((message = input.readLine()) != null) {
-                if (message.equals(".")) {
-                    output.println("Goodbye");
-                    break;
-                }
-                output.println(productCommandService.processMessage(message));
-            }
-        } catch (IOException ex) {
-            System.err.println("Client error: " + ex.getMessage());
-        }
-        System.out.println("Client disconnected");
-    }
-
+   
 
     /**
      * 
@@ -82,10 +62,12 @@ public class ProductStoreServer {
      * @param args
      */
     public static void main(String[] args) {
-        InventoryManager inventoryManager = new InventoryManager();
-        ProductCommandService productCommandService = new ProductCommandService(inventoryManager);
-        new ProductStoreServer(productCommandService, inventoryManager).start(5050);
-    }
+    System.out.println("Product Store Server - Saniya Sharma");
+
+    InventoryService inventoryService = new InventoryManager();
+
+    new ProductStoreServer(inventoryService).start(5050);
+}
 }
 
 

@@ -52,7 +52,7 @@ public class InventoryManager implements InventoryService{
 
 
     @Override
-    public void readInventoryFromJson() {
+    public synchronized void readInventoryFromJson() {
         List<InventoryItem> loadedInventory = productJsonService.readInventory(productsFilePath, inventoryFilePath);
         // Clear the current inventory and add all loaded items
         inventory.clear();
@@ -62,7 +62,7 @@ public class InventoryManager implements InventoryService{
     }
 
     @Override 
-    public void saveInventoryToJson() {
+    public  synchronized void saveInventoryToJson() {
         try{
             productJsonService.writeInventoryItems(productsFilePath, inventoryFilePath, inventory);
         }catch(Exception e){
@@ -73,25 +73,38 @@ public class InventoryManager implements InventoryService{
 
 
     @Override
-    public List<InventoryItem> getAllInventoryItems() {
-        
-        return List.copyOf(inventory);
+    public synchronized List<InventoryItem> getAllInventoryItems() {
+    List<InventoryItem> copies = new ArrayList<>();
+
+    for (InventoryItem item : inventory) {
+        copies.add(new InventoryItem(
+            item.getProduct(),
+            item.getQuantityInStock()));
     }
+
+    return copies;
+}
+
 
 
     @Override
-    public InventoryItem getInventoryItemByProductId(int productId) {
+    public synchronized InventoryItem getInventoryItemByProductId(int productId) {
 
         for(InventoryItem item : inventory) {
             if(item.getProduct().getId() == productId) {
-                return item;
+                return new InventoryItem(
+                    item.getProduct(),
+                    item.getQuantityInStock());
+
+
+                
             }
         }
         return null;
     }
 
     @Override
-    public List<InventoryItem> searchProductsByName(String searchTerm) {
+    public synchronized List<InventoryItem> searchProductsByName(String searchTerm) {
         
 
         String normalizedTerm = searchTerm.trim().toLowerCase(Locale.ROOT);
@@ -111,7 +124,7 @@ public class InventoryManager implements InventoryService{
     }
 
     @Override
-    public List<InventoryItem> searchProductsByDescription(String searchTerm) {
+    public synchronized List<InventoryItem> searchProductsByDescription(String searchTerm) {
         
         String normalizedTerm = searchTerm.trim().toLowerCase(Locale.ROOT);
 
@@ -129,7 +142,7 @@ public class InventoryManager implements InventoryService{
     }
 
     @Override
-    public boolean addInventoryItem(InventoryItem item) {
+    public synchronized boolean addInventoryItem(InventoryItem item) {
         
         if (item == null || item.getProduct() == null) {
             return false;
@@ -144,7 +157,7 @@ public class InventoryManager implements InventoryService{
     }
 
     @Override
-    public boolean updateProduct(Product updatedProduct) {
+    public synchronized boolean updateProduct(Product updatedProduct) {
         
 
         for(int index = 0; index < inventory.size(); index++) {
@@ -165,7 +178,7 @@ public class InventoryManager implements InventoryService{
 
 
     @Override
-    public boolean updateQuantity(int productId, int quantityInStock) {
+    public synchronized boolean updateQuantity(int productId, int quantityInStock) {
         
 
         //Product product = getInventoryItemByProductId(productId).getProduct();
@@ -184,27 +197,23 @@ public class InventoryManager implements InventoryService{
         return false;
     }
 
-    @Override
-    public boolean removeProductById(int productId) {
-        
+@Override
+public synchronized boolean removeProductById(int productId) {
 
-        InventoryItem item = getInventoryItemByProductId(productId);
-
-        if(item == null) {
-            return false;
-        }
-        return inventory.remove(item);        
-    }
+    return inventory.removeIf(
+        item -> item.getProduct().getId() == productId
+    );
+}
 
     @Override
-    public void clearInventory() {
+    public synchronized void clearInventory() {
         
         inventory.clear();
     }
 
 
     @Override 
-public List<InventoryItem> getInventoryItemsSortedByName(){
+public synchronized  List<InventoryItem> getInventoryItemsSortedByName(){
 
     List<InventoryItem> sortedList = new ArrayList<>(inventory);
 
@@ -216,7 +225,7 @@ public List<InventoryItem> getInventoryItemsSortedByName(){
 }
 
 @Override
-public List<InventoryItem> getInventoryItemsSortedByPrice(){
+public synchronized List<InventoryItem> getInventoryItemsSortedByPrice(){
 
     List<InventoryItem> sortedList = new ArrayList<>(inventory);
 
@@ -228,7 +237,7 @@ public List<InventoryItem> getInventoryItemsSortedByPrice(){
 }
 
 @Override 
-public List<InventoryItem> getInventoryItemsSortedByDate(){
+public  synchronized List<InventoryItem> getInventoryItemsSortedByDate(){
 
     List<InventoryItem> sortedList = new ArrayList<>(inventory);
 
