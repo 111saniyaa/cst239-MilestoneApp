@@ -127,11 +127,17 @@ public class ShoppingCart implements CartService {
             }
         }
 
-        // Phase 2: all lines verified — reduce stock for every line.
-        for (CartItem item : cartItems) {
-            inventory.getInventoryItemByProductId(item.getProduct().getId())
-                    .decreaseQuantity(item.getQuantity());
-        }
+        // Phase 2: reduce stock through the inventory service.
+for (CartItem item : cartItems) {
+    int productId = item.getProduct().getId();
+
+    InventoryItem stock =
+        inventory.getInventoryItemByProductId(productId);
+
+    inventory.updateQuantity(
+        productId,
+        stock.getQuantityInStock() - item.getQuantity());
+}
 
         cartItems.clear();
         System.out.println("Checkout complete. Cart is now empty.");

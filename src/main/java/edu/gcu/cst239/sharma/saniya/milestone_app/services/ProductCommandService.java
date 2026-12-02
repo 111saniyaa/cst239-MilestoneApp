@@ -22,7 +22,7 @@ import edu.gcu.cst239.sharma.saniya.milestone_app.models.Product;
  */
 public class ProductCommandService {
 
-    private final InventoryManager inventoryManager;
+    private final InventoryService inventoryManager;
 
     // Source - https://stackoverflow.com/a/64220515
     // Posted by ptomli, modified by community. See post 'Timeline' for change history
@@ -35,7 +35,7 @@ public class ProductCommandService {
      *
      * @param inventoryManager The InventoryManager instance to manage inventory items.
      */
-    public ProductCommandService(InventoryManager inventoryManager) {
+    public ProductCommandService(InventoryService inventoryManager) {
         this.inventoryManager = inventoryManager;
     }
 
